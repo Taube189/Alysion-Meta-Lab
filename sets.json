@@ -1,0 +1,59 @@
+{
+  "schema": 1,
+  "sets": [
+    {
+      "id": 1,
+      "name": "New Evolution",
+      "status": "released",
+      "source": "https://digimoncard.io/alysion/packs",
+      "checked": "2026-12-07",
+      "released": "2026-11-25"
+    },
+    {
+      "id": 2,
+      "name": "Ultimate Power",
+      "status": "released",
+      "source": "https://digimoncard.io/alysion/packs",
+      "checked": "2026-12-07",
+      "released": "2026-11-25"
+    },
+    {
+      "id": 3,
+      "name": "Union Impact",
+      "status": "released",
+      "source": "https://digimoncard.io/alysion/packs",
+      "checked": "2026-12-07",
+      "released": "2026-11-25"
+    },
+    {
+      "id": 4,
+      "name": "Great Legend",
+      "status": "released",
+      "source": "https://digimoncard.io/alysion/packs",
+      "checked": "2026-12-07",
+      "released": "2026-11-25"
+    },
+    {
+      "id": 5,
+      "name": "Battle of Omni",
+      "status": "datamining",
+      "source": "https://digimoncard.io/alysion/leaked-content",
+      "checked": "2026-12-07"
+    },
+    {
+      "id": 6,
+      "name": "Double Diamond",
+      "status": "datamining",
+      "source": "https://digimoncard.io/alysion/leaked-content",
+      "checked": "2026-12-07"
+    },
+    {
+      "id": 7,
+      "name": "BT7-Zuordnung (vorläufig)",
+      "status": "datamining",
+      "source": "https://digimoncard.io/alysion/leaked-content",
+      "checked": "2026-12-07"
+    }
+  ],
+  "checked": "2026-12-07"
+}
