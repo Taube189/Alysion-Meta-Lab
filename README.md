@@ -45,7 +45,9 @@ Each browser retains its own decks. GitHub Pages does not add account authentica
 
 ## Analytical scope
 
+The tournament archive now includes 44 published LDCC Swiss pairings, reconciled against all 23 standings records. The event view separates placements from confirmed playoff cuts, computes observed matchup results from pairings only, and filters opponents from the selected archetype's perspective. Imports support additional source-attributed digital events and separate historical physical archives, with strict BO1/BO3, unit and pool identity. Full cut conversion remains unavailable until its field and qualification evidence is complete. Details and the JSON contract are in [TOURNAMENT_IMPORT.md](TOURNAMENT_IMPORT.md).
+
 BO1, BO3, mixed/unknown formats and game/match units stay separate. Historical source snapshots remain dated. Seeded Monte Carlo resamples an external matchup-probability matrix for its exact reference list and pool. It is not a rules-engine duel simulator.
 
-The prioritized roadmap, acceptance criteria and remaining engine, tournament and optimization work are in [DEVELOPMENT_PLAN.md](DEVELOPMENT_PLAN.md). Card effects and images are incomplete; engine-based win rates and automatic deck optimization remain pending.
+The prioritized roadmap, acceptance criteria and remaining engine, source-ingestion and optimization work are in [DEVELOPMENT_PLAN.md](DEVELOPMENT_PLAN.md). Full card coverage, documented images, engine-based win rates, automatic deck optimization and a populated historical Japanese archive remain pending.
 
