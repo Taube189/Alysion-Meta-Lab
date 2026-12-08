@@ -1,0 +1,58 @@
+name: Refresh digital card snapshot
+on:
+  schedule:
+    - cron: '23 6 * * *'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: source-refresh
+  cancel-in-progress: false
+jobs:
+  refresh:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+      pull-requests: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm run check:sources
+      - run: node scripts/refresh-cards.mjs --limit 8
+      - run: npm test
+      - name: Propose a validated snapshot
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          RUN_ID: ${{ github.run_id }}
+        shell: bash
+        run: |
+          if git diff --quiet -- card-snapshot.json && test -z "$(git ls-files --others --exclude-standard card-snapshot.json)"; then
+            exit 0
+          fi
+          existing=$(gh pr list --state open --search 'in:title "Refresh digital card snapshot"' --json number --jq 'length')
+          if test "$existing" -gt 0; then
+            printf '%s\n' 'A snapshot PR is already awaiting review. Updated data is available as a workflow artifact.'
+            exit 0
+          fi
+          branch="automation/card-snapshot-$RUN_ID"
+          git switch -c "$branch"
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add card-snapshot.json
+          git commit -m 'Refresh validated digital card snapshot'
+          git push origin "$branch"
+          node -e "require('fs').writeFileSync('reports/pr-body.md', 'Updates a partial digital card snapshot from the documented free Card Nexus API. Source checks, bounded requests and validation passed. Existing source data remains intact when any request fails.\n\nReview the source report artifact and card changes before merging. Card data copyright belongs to Bandai, via DigimonCard.io. This update adds no engine win rates.\n')"
+          gh pr create --base main --head "$branch" --title 'Refresh digital card snapshot' --body-file reports/pr-body.md
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: source-refresh
+          path: |
+            reports/
+            card-snapshot.json
+          retention-days: 7
+
