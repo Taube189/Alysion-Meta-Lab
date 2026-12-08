@@ -56,3 +56,9 @@ Use static hosting, local computation, public-source snapshots and standard free
 
 A milestone is complete when its normal UI entry points work, prior saved decks survive, relevant tests pass and its PR includes validation and known gaps. A roadmap entry alone is not an implemented feature.
 
+## Implemented increments (2026-12-08)
+
+- PR #1: guarded workspace upgrades, atomic imports, format/unit provenance, deterministic exact-list probability resampling, initial digital source adapter and Actions.
+- Catalog follow-up in PR #1: expand the snapshot from eight to all 66 currently known IDs, while retaining the explicit partial-catalog label. Add local/selected-pool coverage, per-set counts, independent quality filters and an exportable source-quality report. Separate reviewed empty effects from missing text; reject future/mixed digital batches and preserve newer local card records.
+- Full catalog discovery, documented digital images and a validated rules engine are still pending. Image candidates are not counted as evidence, and engine support stays zero. Daily source refresh becomes scheduled after the workflow is merged into the default branch; automatic PR creation still depends on repository Actions settings.
+

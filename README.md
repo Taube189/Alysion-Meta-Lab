@@ -29,6 +29,14 @@ The script verifies Card Nexus robots access, observes the no-key rate limit and
 
 The daily/manual Actions workflow proposes changes as a PR and retains an artifact. GitHub's setting allowing Actions to create pull requests must be enabled for automatic PR creation. Standard hosted Ubuntu runners are used; no paid services or API keys are introduced.
 
+## Catalog coverage
+
+The Data Center reports source coverage for local known cards and the selected pool, broken down by arbitrary set IDs (including empty sets and unresolved membership). Its denominator is the local catalog; the full digital catalog size remains unknown. Counts distinguish a documented digital source, reviewed English effect fields, documented digital pack membership, dated digital image provenance and engine support. Reviewed empty effect fields are distinct from missing data. Text imported without those source fields remains unreviewed.
+
+The card catalog's independent quality filter finds missing sources, effect checks, pack evidence, image provenance and missing/stale retrieval dates (over 30 days). Generated image candidates and physical fallback art do not count as documented digital images. Image provenance is not proof of rendering or permission. No image files or new image URLs are added by the source adapter.
+
+Export the quality report as JSON without deck contents. Digital lookups and snapshot imports retain newer local retrieval dates and reject mixed-game, future-dated or malformed batches before changing cards. Effect text keeps line breaks and its original language.
+
 ## Storage recovery
 
 The first v0.7 load saves the exact original payload at `alysion-lab-v1-before-v0.7` before updating it. Import/restore operations save the prior primary payload at `alysion-lab-v1-backup`. If loading or backup fails, the primary payload is preserved and automatic writes are blocked. The Data Center exports original and previous payloads for recovery.
