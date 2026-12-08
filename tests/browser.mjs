@@ -3,6 +3,7 @@ import { createServer } from 'node:http';
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { chromium, webkit } from 'playwright';
 import { createApp } from './harness.mjs';
+import { fixture as tournamentFixture } from './tournament-fixture.mjs';
 
 const root=new URL('../',import.meta.url);
 const assets=new Map([['/','index.html'],['/index.html','index.html'],['/sets.json','sets.json'],['/card-snapshot.json','card-snapshot.json']]);
@@ -30,6 +31,7 @@ try{
  baseline.decks=[structuredClone(baseline.deck)];
  baseline.poolMode='custom';
  baseline.sets=[1,4];
+ delete baseline.tournaments; // Exercise the real upgrade from pre-archive workspaces.
  const raw=JSON.stringify(baseline);
  const context=await browser.newContext({viewport:{width:390,height:844},isMobile:browserName==='chromium',hasTouch:true});
  await context.route('**/*',route=>route.request().url().startsWith(origin)?route.continue():route.abort());
@@ -42,6 +44,7 @@ try{
  await page.goto(origin);
  await page.locator('#nav [aria-current="page"]').waitFor();
  assert.equal(await page.evaluate(()=>localStorage.getItem('alysion-lab-v1-before-v0.7')),raw);
+ assert.equal(await page.evaluate(()=>localStorage.getItem('alysion-lab-v1-before-tournaments-v1')),raw);
  assert.deepEqual((await state()).sets,[1,4]);
  assert.equal((await state()).decks[0].name,'Existing phone deck');
  checks.push('Existing deck, storage backup and custom pool survive startup');
@@ -113,6 +116,11 @@ try{
  assert.equal(quality.overall.engine,0);
  assert.equal(quality.overall.imageDocumented,0);
  checks.push('Exported quality report scopes coverage to known local cards');
+ const migrationDownload=page.waitForEvent('download');
+ await page.locator('#beforeTournamentsBackup').click();
+ const migrationFile=await migrationDownload;
+ assert.equal(await readFile(await migrationFile.path(),'utf8'),raw);
+ checks.push('Exact pre-tournament workspace backup is recoverable through the UI');
  const cardLookup={data:{id:'BD12-001',game:'alysion',name:'Browser source fixture',url:'https://example.com/digital-source',set:'BD12',type:'Digimon',level:3,effect:'Line one\nLine two',inheritedEffect:null,securityEffect:null}};
  await context.route('https://cardnexus.app/api/v1/cards/BD12-001?game=alysion',route=>route.fulfill({json:cardLookup}));
  await page.locator('#cardLookup').fill('BD12-001');
@@ -154,6 +162,62 @@ try{
  const exported=JSON.parse(await readFile(await download.path(),'utf8'));
  assert.equal(exported.decks.length,savedCount);
  checks.push('JSON backup through the normal UI');
+ await page.locator('#nav [data-tab="Turniere"]').click();
+ await page.locator('[data-event="ldcc-shardbreaker-1"]').click();
+ assert.match(await page.locator('#observedMatchups').innerText(),/44 gemeldete Paarungen/);
+ assert.match(await page.locator('#observedMatchups').innerText(),/40 mit zugeordneten/);
+ assert.match(await page.locator('#observedMatchups').innerText(),/2 Mirrors/);
+ const cutRates=await page.locator('#tournamentReport table').first().locator('tbody td:nth-child(5)').allTextContents();
+ assert.ok(cutRates.length&&cutRates.every(rate=>rate==='–'));
+ await page.locator('#observedArchetype').selectOption('Yellow WarGreymon');
+ const focusedRows=await page.locator('#observedMatchups table').first().locator('tbody tr').allTextContents();
+ assert.equal(focusedRows.length,2);
+ assert.ok(focusedRows.every(row=>row.startsWith('SwissYellow WarGreymon')));
+ await page.locator('#observedArchetype').selectOption('all');
+ const eventDownload=page.waitForEvent('download');
+ await page.locator('#exportTournament').click();
+ const eventFile=await eventDownload;
+ const eventExport=JSON.parse(await readFile(await eventFile.path(),'utf8'));
+ assert.equal(eventExport.events[0].pairings.length,44);
+ assert.equal(eventExport.analysis.conversionReady,false);
+ for(const width of [320,390,1440]){
+  await page.setViewportSize({width,height:900});
+  if(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth))console.log(JSON.stringify({width,tournamentOverflow:await page.evaluate(()=>[...document.querySelectorAll('body *')].map(e=>({tag:e.tagName,id:e.id,width:e.getBoundingClientRect().width,right:e.getBoundingClientRect().right})).filter(e=>e.right>innerWidth+1&&e.width>0).slice(0,12))}));
+  assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false,'Tournament report overflow at '+width);
+ }
+ await page.screenshot({path:new URL('reports/'+browserName+'-tournament.png',root).pathname.replace(/^\/([A-Z]:)/,'$1'),fullPage:true});
+ checks.push('Actual LDCC pairings, cut distinction, analysis export and responsive tournament tables');
+ await page.locator('#nav [data-tab="Turniere"]').click();
+ await page.locator('summary').filter({hasText:'Turnierdaten importieren'}).click();
+ await page.locator('#tournamentInput').fill(JSON.stringify({schema:1,events:[tournamentFixture,{...tournamentFixture,id:'jp-browser-fixture',game:'tcg',region:'JP',pool:'BT1-BT3'}]}));
+ await page.locator('#importTournaments').click();
+ assert.equal((await state()).tournaments.length,2);
+ assert.equal((await state()).decks.length,savedCount);
+ assert.equal(await page.locator('[data-event="fixture-bo3"]').count(),0);
+ await page.locator('#formatButtons [data-format="BO3"]').click();
+ assert.equal(await page.locator('[data-event="ldcc-shardbreaker-1"]').count(),0);
+ await page.locator('[data-event="fixture-bo3"]').click();
+ assert.match(await page.locator('#tournamentReport table').first().innerText(),/50,0 %/);
+ assert.match(await page.locator('#observedMatchups').innerText(),/1 Freilose, 1 ungespielte/);
+ await page.locator('#nav [data-tab="Turniere"]').click();
+ await page.locator('#eventGame').selectOption('tcg');
+ await page.locator('#eventRegion').selectOption('JP');
+ await page.locator('[data-event="jp-browser-fixture"]').click();
+ assert.match(await page.locator('#tournamentReport').innerText(),/Pool BT1-BT3/);
+ await page.reload();
+ assert.equal((await state()).tournaments.length,2);
+ assert.equal((await state()).decks.length,savedCount);
+ await page.locator('#nav [data-tab="Turniere"]').click();
+ await page.locator('summary').filter({hasText:'Turnierdaten importieren'}).click();
+ const priorEvents=(await state()).tournaments;
+ await page.locator('#tournamentInput').fill(JSON.stringify({schema:1,events:[{...tournamentFixture,id:'bad-fixture',totalEntrants:99}]}));
+ await page.locator('#importTournaments').click();
+ assert.match(await page.locator('#tournamentStatus').innerText(),/widersprüchlich/);
+ assert.deepEqual((await state()).tournaments,priorEvents);
+ checks.push('Fixture archive import, confirmed conversion, BO3 and TCG separation, persistence and invalid-batch rejection');
+ await page.locator('#formatButtons [data-format="BO1"]').click();
+ await page.locator('#nav [data-tab="Mehr"]').click();
+ await page.locator('[data-screen="data"]').click();
  for(const width of [320,390,1440]){
   await page.setViewportSize({width,height:900});
   const overflow=await page.evaluate(()=>[...document.querySelectorAll('body *')].map(element=>({tag:element.tagName,id:element.id,class:element.className,right:element.getBoundingClientRect().right,width:element.getBoundingClientRect().width})).filter(element=>element.right>innerWidth+1&&element.width>0));
