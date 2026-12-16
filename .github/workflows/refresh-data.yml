@@ -1,0 +1,60 @@
+name: Refresh sourced Alysion data
+on:
+  schedule:
+    - cron: '23 6 * * *'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: source-refresh
+  cancel-in-progress: false
+jobs:
+  refresh:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+      pull-requests: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm run check:sources
+      - run: node scripts/refresh-catalog.mjs
+      - run: node scripts/refresh-decks.mjs
+      - run: npm test
+      - name: Propose a validated snapshot
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          RUN_ID: ${{ github.run_id }}
+        shell: bash
+        run: |
+          if git diff --quiet -- card-snapshot.json deck-library.json && test -z "$(git ls-files --others --exclude-standard card-snapshot.json deck-library.json)"; then
+            exit 0
+          fi
+          existing=$(gh pr list --state open --json title --jq '[.[] | select(.title == "Refresh sourced Alysion data" or .title == "Refresh digital card snapshot")] | length')
+          if test "$existing" -gt 0; then
+            printf '%s\n' 'A snapshot PR is already awaiting review. Updated data is available as a workflow artifact.'
+            exit 0
+          fi
+          branch="automation/source-snapshot-$RUN_ID"
+          git switch -c "$branch"
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add card-snapshot.json deck-library.json
+          git commit -m 'Refresh validated Alysion source snapshots'
+          git push origin "$branch"
+          node -e "require('fs').writeFileSync('reports/pr-body.md', 'Updates sourced card and deck snapshots through the documented free Card Nexus API. Card coverage is measured against the published Alysion GG community reference; released and unreleased entries remain separate. Public deck lists retain their CC BY 4.0 attribution and original sources; incomplete lists, rank evidence and unknown formats remain separate. Source checks, bounded requests and validation passed.\n\nReview the source report artifact before merging. Card data and art copyright belongs to its rights holders; Alysion GG provides the card reference and Card Nexus provides credited deck lists. This update adds no inferred win rates, duel engine or full catalog claim.\n')"
+          gh pr create --base main --head "$branch" --title 'Refresh sourced Alysion data' --body-file reports/pr-body.md
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: source-refresh
+          path: |
+            reports/
+            card-snapshot.json
+            deck-library.json
+          retention-days: 7
+
