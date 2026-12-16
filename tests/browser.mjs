@@ -4,9 +4,10 @@ import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { chromium, webkit } from 'playwright';
 import { createApp } from './harness.mjs';
 import { fixture as tournamentFixture } from './tournament-fixture.mjs';
+import { fixture as libraryFixture } from './library-fixture.mjs';
 
 const root=new URL('../',import.meta.url);
-const assets=new Map([['/','index.html'],['/index.html','index.html'],['/sets.json','sets.json'],['/card-snapshot.json','card-snapshot.json']]);
+const assets=new Map([['/','index.html'],['/index.html','index.html'],['/sets.json','sets.json'],['/card-snapshot.json','card-snapshot.json'],['/deck-library.json','deck-library.json']]);
 const server=createServer(async(request,response)=>{
  try{
   const path=new URL(request.url,'http://localhost').pathname;
@@ -43,6 +44,8 @@ try{
  const state=()=>page.evaluate(()=>JSON.parse(localStorage.getItem('alysion-lab-v1')));
  await page.goto(origin);
  await page.locator('#nav [aria-current="page"]').waitFor();
+ assert.match(await page.locator('#view').innerText(),/Dashboard/);
+ assert.equal(await page.locator('#nav button').count(),5);
  assert.equal(await page.evaluate(()=>localStorage.getItem('alysion-lab-v1-before-v0.7')),raw);
  assert.equal(await page.evaluate(()=>localStorage.getItem('alysion-lab-v1-before-tournaments-v1')),raw);
  assert.deepEqual((await state()).sets,[1,4]);
@@ -77,7 +80,8 @@ try{
  await reset.click();
  checks.push('Independent catalog filters and reset');
  await page.locator('#formatButtons [data-format="BO3"]').click();
- await page.locator('#nav [data-tab="Meta"]').click();
+ await page.locator('#nav [data-tab="Home"]').click();
+ await page.locator('[data-screen="meta"]').click();
  assert.match(await page.locator('#view').innerText(),/Keine belegten Ergebnisse/);
  await page.locator('#formatButtons [data-format="BO1"]').click();
  await page.locator('#quickSets [data-quick="live"]').click();
@@ -284,6 +288,56 @@ try{
  await page.screenshot({path:new URL('reports/'+browserName+'-draw.png',root).pathname.replace(/^\/([A-Z]:)/,'$1'),fullPage:true});
  assert.equal((await state()).decks[0].name,'Existing phone deck');
  checks.push('Paired draw comparison: saved variants, deterministic results, custom goals, export, stale-result guard, cancellation and mobile layout');
+ await context.route('**/deck-library.json',route=>route.fulfill({contentType:'application/json',body:JSON.stringify({schema:1,provider:'Card Nexus',checked:'2026-12-16',response:libraryFixture})}));
+ await page.locator('#nav [data-tab="Home"]').click();
+ await page.locator('[data-screen="published"]').first().click();
+ await page.waitForFunction(()=>document.querySelector('#libraryNotice')?.textContent.includes('3 source lists loaded'));
+ assert.match(await page.locator('#libraryCount').innerText(),/2 matching lists/);
+ const personalBeforeLibrary=await state();
+ await page.locator('#librarySearch').fill('Example Player');
+ assert.equal(await page.locator('.library-row').count(),1);
+ await page.locator('#librarySearch').fill('');
+ await page.locator('#libraryFormat').selectOption('BO3');
+ assert.match(await page.locator('#libraryCount').innerText(),/0 matching lists/);
+ await page.locator('#libraryFormat').selectOption('unknown');
+ await page.locator('#libraryPartial').check();
+ assert.match(await page.locator('#libraryCount').innerText(),/3 matching lists/);
+ assert.equal(await page.locator('[data-library-import="observed"]').isDisabled(),true);
+ await page.locator('#libraryPartial').uncheck();
+ await page.locator('[data-library-detail="player-a"]').click();
+ assert.equal(await page.locator('#sourceDeckDetail a').nth(1).getAttribute('href'),'https://example.com/player-a');
+ assert.match(await page.locator('#sourceDeckDetail').innerText(),/Format: unknown/);
+ await page.locator('[data-library-a="player-a"]').click();
+ await page.locator('#closeLibraryDetail').click();
+ await page.locator('[data-library-b="player-b"]').click();
+ assert.match(await page.locator('#libraryComparison').innerText(),/52 shared copies/);
+ const comparisonDownload=page.waitForEvent('download');
+ await page.locator('#exportLibraryComparison').click();
+ const comparisonFile=await comparisonDownload;
+ const sourceComparison=JSON.parse(await readFile(await comparisonFile.path(),'utf8'));
+ assert.equal(sourceComparison.scope,'list-comparison-only');
+ assert.equal(sourceComparison.differences.length,2);
+ assert.equal(sourceComparison.license.name,'CC BY 4.0');
+ await context.route('https://cardnexus.app/api/v1/alysion/decks',route=>route.fulfill({contentType:'application/json',body:JSON.stringify({...libraryFixture,data:{...libraryFixture.data,game:'tcg'}})}));
+ await page.locator('#refreshDeckLibrary').click();
+ await page.waitForFunction(()=>document.querySelector('#libraryNotice')?.textContent.includes('Existing library retained'));
+ assert.match(await page.locator('#libraryCount').innerText(),/2 matching lists/);
+ assert.deepEqual((await state()).deck,personalBeforeLibrary.deck);
+ assert.deepEqual((await state()).decks,personalBeforeLibrary.decks);
+ for(const width of [320,390,1440]){
+  await page.setViewportSize({width,height:900});
+  assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false,'Source library overflow at '+width);
+ }
+ await page.screenshot({path:new URL('reports/'+browserName+'-library.png',root).pathname.replace(/^\/([A-Z]:)/,'$1'),fullPage:true});
+ await page.locator('[data-library-import="player-a"]').click();
+ assert.equal((await state()).deck.sourceListId,'player-a');
+ assert.deepEqual((await state()).decks,personalBeforeLibrary.decks);
+ await page.locator('[data-deckview="library"][aria-pressed]').click();
+ await page.locator('#method').selectOption('code');
+ await page.locator('#importValue').fill('101234567');
+ await page.locator('#importDeck').click();
+ assert.equal((await state()).deck.sourceListId,'player-a');
+ checks.push('Dashboard and source library: evidence filters, original sources, exact comparison export, rejected refresh preservation, editable copy, known-code resolution and 320/390/1440px layout (network fixtures)');
  await page.locator('#nav [data-tab="Mehr"]').click();
  await page.locator('[data-screen="data"]').click();
  for(const width of [320,390,1440]){
