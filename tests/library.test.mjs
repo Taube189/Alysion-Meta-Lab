@@ -101,7 +101,7 @@ test('refresh rejects a blocked policy before calling the deck endpoint and pres
 test('refresh validates licensing and rejects an older archive without replacing the existing file',async t=>{
  const directory=await temporaryLibrary(t),file=new URL('deck-library.json',directory);
  const original=JSON.stringify({schema:1,provider:'Card Nexus',checked:'2026-12-16',response:fixture});await writeFile(file,original);
- for(const change of [p=>p.license.name='Unknown',p=>p.data.updated='2026-12-14']){
+ for(const change of [p=>p.license.name='Unknown',p=>p.data.updated='2026-12-14',p=>p.data.updated=null]){
   const value=structuredClone(fixture);change(value);
   await assert.rejects(refreshDecks({directory,getSource:async url=>url.endsWith('robots.txt')?'User-agent: *\nAllow: /api/v1/':JSON.stringify(value)}));
   assert.equal(await readFile(file,'utf8'),original);
