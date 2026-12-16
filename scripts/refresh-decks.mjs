@@ -24,7 +24,7 @@ export async function refreshDecks({getSource=get,directory=projectRoot}={}){
   const normalized=JSON.parse(app.run('JSON.stringify(libraryCheck)'));
   const destination=new URL('deck-library.json',root);
   let old;try{old=JSON.parse(await readFile(destination,'utf8'));}catch(error){if(error.code!=='ENOENT')throw error;}
-  if(old){app.run('globalThis.previousLibrary=validateLibrarySnapshot('+JSON.stringify(old)+')');const previous=JSON.parse(app.run('JSON.stringify(previousLibrary)'));if(previous.updated&&normalized.updated&&previous.updated>normalized.updated)throw Error('Older source library rejected');}
+  if(old){app.run('globalThis.previousLibrary=validateLibrarySnapshot('+JSON.stringify(old)+')');const previous=JSON.parse(app.run('JSON.stringify(previousLibrary)'));if(previous.updated&&(!normalized.updated||previous.updated>normalized.updated))throw Error('Older source library rejected');}
   // Keep the published lists and attribution, without unrelated stream counts or card effects/art.
   const rows=response.data.decks.map(row=>Object.fromEntries(['id','url','title','evidence_type','archetype','colors','player_rank','counts_as_master','counts_as_diamond','author','source_url','deck_code','deck_code_date','deck_code_origin','published','main','eggs','cards','seal','unconfirmed','format','unit','pool','starters'].filter(k=>Object.hasOwn(row,k)).map(k=>[k,k==='cards'?row.cards.map(c=>({id:c.id,name:c.name,n:c.n,group:c.group})):row[k]])));
   const snapshot={schema:1,provider:'Card Nexus',checked,response:{data:{game:'alysion',total:rows.length,updated:response.data.updated,decks:rows},attribution:{required:true,text:response.attribution.text,url:response.attribution.url},license:response.license}};
