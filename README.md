@@ -53,3 +53,7 @@ BO1, BO3, mixed/unknown formats and game/match units stay separate. Historical s
 
 The prioritized roadmap, acceptance criteria and remaining engine, source-ingestion and optimization work are in [DEVELOPMENT_PLAN.md](DEVELOPMENT_PLAN.md). Full card coverage, documented images, engine-based win rates, automatic deck optimization and a populated historical Japanese archive remain pending.
 
+
+## Dashboard and published deck library
+
+Home now provides direct routes to decks, cards, tournament evidence, meta analysis, draw tests and backups. Published decks adds the credited Card Nexus source archive, evidence/rank/format/pool filters, original-source details, editable imports, published-code resolution and exact variant comparison exports. See [DECK_LIBRARY.md](DECK_LIBRARY.md) for source licensing, structural checks and remaining limits. New dashboard/library/navigation labels are English; older screens still contain German UI text. Original card effects are not translated.
