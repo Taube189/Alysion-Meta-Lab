@@ -50,6 +50,7 @@ export async function refresh(limit = 8) {
   let previous = { schema:1,provider:'Card Nexus',checked,cards:[] };
   try { previous = JSON.parse(await readFile(snapshotUrl,'utf8')); }
   catch(error) { if (error.code !== 'ENOENT') throw error; }
+  if (previous.schema === 2) throw new Error('Use scripts/refresh-catalog.mjs for the complete reference snapshot. The legacy rotating refresh cannot replace schema 2.');
   const app = createApp();
   const cards = new Map(previous.cards.map(card=>[card.id,card]));
   const report = { checked, provider:'Card Nexus', docs:'https://cardnexus.app/developers', terms:'https://digimoncard.io/api-documentation', requested:[], status:'failed' };
