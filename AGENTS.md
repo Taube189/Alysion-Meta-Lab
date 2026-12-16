@@ -2,7 +2,7 @@
 
 ## Product principles
 - Optimize for iPhone first, with responsive desktop layouts. Use Apple Human Interface Guidelines as inspiration: https://developer.apple.com/design/human-interface-guidelines/.
-- Keep the interface German, concise, dark navy with turquoise accents, and avoid unnecessary complexity. Use persistent bottom navigation, clear hierarchy, visible focus, and comfortable touch controls (target 44 CSS px where feasible).
+- The user's target is an English interface, with optional German versions of strategy and match plans. Keep original card effects and rulings untranslated. New dashboard, library and preparation screens use English; migrate older German UI carefully without renaming stored evidence values or user-authored text. Keep dark navy with turquoise accents, persistent bottom navigation, visible focus and comfortable touch controls (target 44 CSS px where feasible).
 - Separate the deck, card catalog, analysis, and import/export. Never append the entire catalog to a deck view.
 - Separate Digi-Egg Deck (0–5) and Main Deck (50); group main cards by level and card type. Show unknown types separately rather than guessing. Maintain visible counts and basic validation.
 - Prefer real Alysion card images and clearly identify TCG fallback images. Keep image failures readable. Do not silently substitute unrelated cards.
@@ -16,6 +16,7 @@
 
 ## Implementation and verification
 - Maintain the existing localStorage key `alysion-lab-v1` and backward compatibility. Do not delete saved decks during upgrades. Back up before changing persistent data schemas.
+- Personal plans and match logs are separate from public tournament evidence. Preserve exact deck/pool/format snapshots and immutable plan revisions. Never reinterpret BO3 games as match results. Archive personal items reversibly and persist validated changes before reporting success.
 - Keep the GitHub Pages app self-contained in root `index.html` until additional assets are deliberately deployed. Avoid referencing missing files.
 - Test JavaScript syntax, mobile viewport layout, navigation, deck separation, filters, counts, add/remove limits, imports, exports, persistence and existing simulations before release. Label tests using mocked storage or blocked network explicitly; test Safari and real external images separately when possible.
 - Do not claim a GitHub deployment succeeded without confirmation. Use the existing repository, not a new repository, for updates.

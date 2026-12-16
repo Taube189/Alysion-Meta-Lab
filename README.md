@@ -1,6 +1,6 @@
 # ALYSION META LAB
 
-An iPhone-first Alysion deck and analysis app, served from the self-contained `index.html`. The current German UI, local decks and `alysion-lab-v1` storage key are preserved.
+An iPhone-first Alysion deck and analysis app, served from the self-contained `index.html`. The existing deck workflows, local decks and `alysion-lab-v1` storage key are preserved.
 
 ## Checks
 
@@ -57,3 +57,7 @@ The prioritized roadmap, acceptance criteria and remaining engine, source-ingest
 ## Dashboard and published deck library
 
 Home now provides direct routes to decks, cards, tournament evidence, meta analysis, draw tests and backups. Published decks adds the credited Card Nexus source archive, evidence/rank/format/pool filters, original-source details, editable imports, published-code resolution and exact variant comparison exports. See [DECK_LIBRARY.md](DECK_LIBRARY.md) for source licensing, structural checks and remaining limits. New dashboard/library/navigation labels are English; older screens still contain German UI text. Original card effects are not translated.
+
+## Personal preparation
+
+Home adds bilingual personal match plans and a played-match journal. Plans retain exact deck/pool/format snapshots; revisions preserve the original text for linked matches. BO1 and BO3 self-reported match results stay separate by exact list and opponent, with reversible archives and validated backup transfer. Storage migration saves the exact pre-journal payload before adding fields. See [PERSONAL_PREPARATION.md](PERSONAL_PREPARATION.md).

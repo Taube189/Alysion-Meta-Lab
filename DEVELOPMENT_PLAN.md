@@ -66,3 +66,5 @@ A milestone is complete when its normal UI entry points work, prior saved decks 
 
 
 - 2026-12-16: add the requested Home dashboard and a source-attributed published deck library. The reviewed Card Nexus archive contains 613 lists (577 structurally complete); provider rank flags, unknown formats and partial lists stay separate. Add safe editable copies, documented code resolution, exact quantity comparisons and bounded licensed source refresh in Actions. This does not complete the card catalog, English migration, accounts or duel engine.
+
+- 2026-12-16: add personal match plans with separate EN/DE text and immutable revisions, plus a self-reported match journal with frozen deck/pool/format identity, opponent/context grouping, BO1/BO3 separation, reversible archive and atomic import/export. Keep these records outside public tournament results. Add exact pre-upgrade storage backup and persist-before-commit quota protection. Make Home compact and global pool controls English; older analytical/deck screens still need the remaining English migration.
