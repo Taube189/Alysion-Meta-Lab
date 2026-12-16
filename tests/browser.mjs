@@ -343,6 +343,27 @@ try{
  await page.locator('[data-library-detail="player-a"]').click();
  assert.equal(await page.locator('#sourceDeckDetail a').filter({hasText:'Original publication'}).getAttribute('href'),'https://example.com/player-a');
  assert.match(await page.locator('#sourceDeckDetail').innerText(),/Format: unknown/);
+ assert.equal(await page.locator('#sourceEggSection .card').count(),1);
+ assert.equal(await page.locator('#sourceMainSection .card').count(),libraryFixture.data.decks[0].cards.length-1);
+ assert.equal(await page.locator('#sourceMainSection .card').evaluateAll(nodes=>nodes.reduce((sum,n)=>sum+Number(n.dataset.count),0)),50);
+ assert.match(await page.locator('#sourceMainSection').innerText(),/Level 3/);
+ assert.equal(await page.locator('#sourceDeckDetail [data-add]').count(),0);
+ const sourceCard=page.locator('#sourceMainSection [data-detail="BT4-048"]');
+ await sourceCard.click();
+ assert.equal(await page.locator('#modal').isVisible(),true);
+ assert.equal(await page.locator('#modal [data-add]').count(),0);
+ await page.locator('#close').click();
+ await sourceCard.focus();await sourceCard.press('Enter');
+ assert.equal(await page.locator('#modal [data-add]').count(),0);
+ await page.locator('#close').click();
+ assert.deepEqual((await state()).deck,personalBeforeLibrary.deck);
+ assert.deepEqual((await state()).decks,personalBeforeLibrary.decks);
+ for(const width of [320,390,1440]){
+  await page.setViewportSize({width,height:900});
+  assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false,'Source deck grid overflow at '+width);
+ }
+ checks.push('Source detail uses the builder card grid with exact quantities, separate Eggs/Main/levels, mouse and keyboard read-only effects, preserved personal decks and responsive layouts');
+
  await page.locator('[data-library-a="player-a"]').click();
  await page.locator('#closeLibraryDetail').click();
  await page.locator('[data-library-b="player-b"]').click();

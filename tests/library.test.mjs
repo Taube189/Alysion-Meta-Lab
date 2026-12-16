@@ -88,6 +88,47 @@ test('library HTML escapes source text and does not execute provider markup',()=
  assert.match(app.run('dashboard()'),/Dashboard/);
 });
 
+test('source deck previews preserve every quantity in a read-only builder grid without changing personal decks',()=>{
+ const app=normalized(),before=JSON.stringify(app.state()),source=app.run('JSON.stringify(publishedLibrary)');
+ const html=app.run('libraryDetailHTML(publishedLibrary.decks[0])');
+ const egg=html.slice(html.indexOf('id="sourceEggSection"'),html.indexOf('id="sourceMainSection"'));
+ const main=html.slice(html.indexOf('id="sourceMainSection"'));
+ assert.match(egg,/data-card-id="BT4-003" data-count="4"/);
+ assert.equal((egg.match(/class="card"/g)||[]).length,1);
+ assert.ok(!main.includes('data-card-id="BT4-003"'));
+ assert.equal((html.match(/class="card"/g)||[]).length,fixture.data.decks[0].cards.length);
+ const total=part=>[...part.matchAll(/data-count="(\d+)"/g)].reduce((sum,m)=>sum+Number(m[1]),0);
+ assert.equal(total(egg),4);assert.equal(total(main),50);
+ assert.match(main,/Level 3/);assert.match(main,/Level 6/);
+ assert.ok(!html.includes('data-add='));assert.ok(!html.includes('class="counter"'));
+ assert.ok(html.includes('data-readonly="true"'));
+ assert.equal(JSON.stringify(app.state()),before);assert.equal(app.run('JSON.stringify(publishedLibrary)'),source);
+ app.run("librarySelected='player-a';detail('BT4-048',true)");
+ assert.ok(!app.node('#modal').innerHTML.includes('data-add='));
+ app.run("detail('BT4-048')");
+ assert.ok(app.node('#modal').innerHTML.includes('data-add='));
+ assert.equal(JSON.stringify(app.state()),before);
+});
+
+test('source-only card metadata stays virtual and conflicting types remain visibly unclassified',()=>{
+ const app=normalized(),before=JSON.stringify(app.state());
+ const source={cardRows:[
+  {id:'ZZ9-001',name:'Unresolved source Digimon',n:3,group:'Digimon'},
+  {id:'ZZ9-002',name:'Unresolved source Egg',n:2,group:'Digi-Egg'},
+  {id:'BT4-048',name:'Conflicting source type',n:1,group:'Digi-Egg'},
+ ]};
+ app.run('globalThis.previewRows=sourceDeckRows('+JSON.stringify(source)+')');
+ assert.equal(app.run('previewRows[0].c.level'),null);
+ assert.equal(app.run('previewRows[0].c.name'),'Unresolved source Digimon');
+ assert.equal(app.run('previewRows[0].kind'),'digimon');
+ assert.equal(app.run('previewRows[1].kind'),'egg');
+ assert.equal(app.run('previewRows[2].kind'),'unknown');
+ const html=app.run('deckSections(previewRows,true)');
+ assert.match(html,/Digimon · level unknown/);assert.match(html,/Unclassified cards/);
+ assert.match(html,/Unresolved source Digimon/);
+ assert.equal(JSON.stringify(app.state()),before);
+});
+
 async function temporaryLibrary(t){
  const path=await mkdtemp(join(tmpdir(),'alysion-deck-refresh-'));
  t.after(async()=>{assert.equal(dirname(resolve(path)),resolve(tmpdir()));assert.ok(basename(path).startsWith('alysion-deck-refresh-'));await rm(path,{recursive:true,force:true});});
