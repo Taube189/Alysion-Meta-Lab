@@ -1,4 +1,4 @@
-name: Refresh digital card snapshot
+name: Refresh sourced Alysion data
 on:
   schedule:
     - cron: '23 6 * * *'
@@ -22,6 +22,7 @@ jobs:
           node-version: '22'
       - run: npm run check:sources
       - run: node scripts/refresh-cards.mjs --limit 8
+      - run: node scripts/refresh-decks.mjs
       - run: npm test
       - name: Propose a validated snapshot
         env:
@@ -30,23 +31,23 @@ jobs:
           RUN_ID: ${{ github.run_id }}
         shell: bash
         run: |
-          if git diff --quiet -- card-snapshot.json && test -z "$(git ls-files --others --exclude-standard card-snapshot.json)"; then
+          if git diff --quiet -- card-snapshot.json deck-library.json && test -z "$(git ls-files --others --exclude-standard card-snapshot.json deck-library.json)"; then
             exit 0
           fi
-          existing=$(gh pr list --state open --search 'in:title "Refresh digital card snapshot"' --json number --jq 'length')
+          existing=$(gh pr list --state open --json title --jq '[.[] | select(.title == "Refresh sourced Alysion data" or .title == "Refresh digital card snapshot")] | length')
           if test "$existing" -gt 0; then
             printf '%s\n' 'A snapshot PR is already awaiting review. Updated data is available as a workflow artifact.'
             exit 0
           fi
-          branch="automation/card-snapshot-$RUN_ID"
+          branch="automation/source-snapshot-$RUN_ID"
           git switch -c "$branch"
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
-          git add card-snapshot.json
-          git commit -m 'Refresh validated digital card snapshot'
+          git add card-snapshot.json deck-library.json
+          git commit -m 'Refresh validated Alysion source snapshots'
           git push origin "$branch"
-          node -e "require('fs').writeFileSync('reports/pr-body.md', 'Updates a partial digital card snapshot from the documented free Card Nexus API. Source checks, bounded requests and validation passed. Existing source data remains intact when any request fails.\n\nReview the source report artifact and card changes before merging. Card data copyright belongs to Bandai, via DigimonCard.io. This update adds no engine win rates.\n')"
-          gh pr create --base main --head "$branch" --title 'Refresh digital card snapshot' --body-file reports/pr-body.md
+          node -e "require('fs').writeFileSync('reports/pr-body.md', 'Updates sourced card and deck snapshots through the documented free Card Nexus API. Card coverage remains partial. Public deck lists retain their CC BY 4.0 attribution and original sources; incomplete lists, rank evidence and unknown formats remain separate. Source checks, bounded requests and validation passed.\n\nReview the source report artifact before merging. Card data copyright belongs to Bandai, via DigimonCard.io. This update adds no inferred win rates, duel engine or full catalog claim.\n')"
+          gh pr create --base main --head "$branch" --title 'Refresh sourced Alysion data' --body-file reports/pr-body.md
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -54,5 +55,6 @@ jobs:
           path: |
             reports/
             card-snapshot.json
+            deck-library.json
           retention-days: 7
 
