@@ -2,7 +2,7 @@
 
 Baseline reviewed on 2026-12-08 at commit a68066aca4a52a54e702ec67bd5148274f44e3a2.
 
-## Current implementation
+## Original baseline (December 8, 2026)
 
 The app is a self-contained index.html with sets.json, localStorage key alysion-lab-v1, a small card catalog, reference decklists, one archived tournament and an external matchup matrix. BO1 and BO3 filters exist. A draw sampler and an external-probability Monte Carlo model exist. There is no validated duel engine, full catalog ingestion, automated optimizer, or continuous integration. The AGENTS.md mentions update-sets.py and a workflow that are absent from this revision.
 
@@ -68,3 +68,5 @@ A milestone is complete when its normal UI entry points work, prior saved decks 
 - 2026-12-16: add the requested Home dashboard and a source-attributed published deck library. The reviewed Card Nexus archive contains 613 lists (577 structurally complete); provider rank flags, unknown formats and partial lists stay separate. Add safe editable copies, documented code resolution, exact quantity comparisons and bounded licensed source refresh in Actions. This does not complete the card catalog, English migration, accounts or duel engine.
 
 - 2026-12-16: add personal match plans with separate EN/DE text and immutable revisions, plus a self-reported match journal with frozen deck/pool/format identity, opponent/context grouping, BO1/BO3 separation, reversible archive and atomic import/export. Keep these records outside public tournament results. Add exact pre-upgrade storage backup and persist-before-commit quota protection. Make Home compact and global pool controls English; older analytical/deck screens still need the remaining English migration.
+
+- 2026-12-16 (v0.9): replace the partial 66-card refresh with a reviewed complete Alysion GG reference snapshot: 631 released cards and 106 unreleased entries, original effect channels, explicit digital membership, exact image paths and a three-request validated refresh. Automatically load without replacing decks or newer local sources. Add source coverage reporting, availability/effect filters, pagination, alias-safe lookup and copy limits. Add boss-Digimon covers on Home, active/saved/source decks and a persistent manual active-deck override. Reference completeness remains distinct from independent live-client validation; 435 released cards use labeled paper thumbnails. See CARD_CATALOG.md.

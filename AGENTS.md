@@ -32,3 +32,9 @@
 - BO1 default; BO3 and comparison views keep records separate. Mixed or unknown formats remain explicitly separate. Distinguish games from matches, never infer BO3 win rates from BO1 without an explicit model. Never rank unverified results as confirmed BO3 data.
 - Archive data by pool, format, unit, source, and as-of date when available. Do not rewrite a historical dataset as a current one.
 - `update-sets.py` and the optional Pages workflow are a provisional source-check adapter. Confirm site terms and robots access before activation. Accept only explicit released product labels and documented client card-pool assignments; retain existing records on parsing/network failure. Live integration still needs validation. No full automatic card, event, or restriction ingestion yet.
+
+## Card reference and covers (v0.9)
+- The root card snapshot now uses schema 2 with source-scoped coverage. Keep all released reference IDs, distinguish unreleased rows from the current pool, and retain newer user data. Never present reference completeness as independent live-client verification.
+- Use exact published image paths; label paper-thumbnail fallbacks, retain readable failures, and do not silently guess URLs. Card text and art are not covered by the deck-list CC BY license.
+- Covers may use only Digimon actually in the deck. Preserve manual bossId choices and unchanged quantity fingerprints/history. Automatic identity is a suggestion, not strategic evidence.
+- Refresh the catalog through scripts/refresh-catalog.mjs. Do not replace schema 2 with the legacy rotating schema-1 snapshot. Review disappearance of released cards before replacement.
