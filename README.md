@@ -45,6 +45,8 @@ Each browser retains its own decks. GitHub Pages does not add account authentica
 
 ## Analytical scope
 
+**Simulation → Deckvarianten testen** compares two to four active, saved or reference decks against the same draw target. Choose level targets or two disjoint card-ID groups, a fixed seed and an explicit redraw assumption. The app shows seeded paired Monte Carlo results, Wilson intervals and independent exact draw probabilities. Trials run locally in cancellable batches. Decks and workspace storage remain unchanged; export the report to keep its decklists, card metadata, pool, seed and assumptions. Details are in [DRAW_TESTS.md](DRAW_TESTS.md).
+
 The tournament archive now includes 44 published LDCC Swiss pairings, reconciled against all 23 standings records. The event view separates placements from confirmed playoff cuts, computes observed matchup results from pairings only, and filters opponents from the selected archetype's perspective. Imports support additional source-attributed digital events and separate historical physical archives, with strict BO1/BO3, unit and pool identity. Full cut conversion remains unavailable until its field and qualification evidence is complete. Details and the JSON contract are in [TOURNAMENT_IMPORT.md](TOURNAMENT_IMPORT.md).
 
 BO1, BO3, mixed/unknown formats and game/match units stay separate. Historical source snapshots remain dated. Seeded Monte Carlo resamples an external matchup-probability matrix for its exact reference list and pool. It is not a rules-engine duel simulator.

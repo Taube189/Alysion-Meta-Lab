@@ -56,10 +56,11 @@ Use static hosting, local computation, public-source snapshots and standard free
 
 A milestone is complete when its normal UI entry points work, prior saved decks survive, relevant tests pass and its PR includes validation and known gaps. A roadmap entry alone is not an implemented feature.
 
-## Implemented increments (2026-12-08)
+## Implemented increments
 
 - PR #1: guarded workspace upgrades, atomic imports, format/unit provenance, deterministic exact-list probability resampling, initial digital source adapter and Actions.
 - Catalog follow-up in PR #1: expand the snapshot from eight to all 66 currently known IDs, while retaining the explicit partial-catalog label. Add local/selected-pool coverage, per-set counts, independent quality filters and an exportable source-quality report. Separate reviewed empty effects from missing text; reject future/mixed digital batches and preserve newer local card records.
 - Full catalog discovery, documented digital images and a validated rules engine are still pending. Image candidates are not counted as evidence, and engine support stays zero. Daily source refresh becomes scheduled after the workflow is merged into the default branch; automatic PR creation still depends on repository Actions settings.
 - Tournament follow-up in PR #1: add all 44 published LDCC pairings and reconcile every player's W/L record. Introduce validated, persistent event archives with exact game/format/unit/pool/date/source identity, field completeness, explicit playoff qualification and observed pairing-level matchups. Add archetype perspective selection, safe JSON import/export and storage migration backup. Physical archives remain separate; no Japanese tournament results or additional live event ingestion are claimed.
+- 2026-12-16: add a local deck draw comparison with two to four variants, common seeded draw positions, level/custom-ID targets, an explicit optional redraw model, exact hypergeometric checks and Wilson sampling intervals. Export complete experimental inputs and results. Batches can be cancelled; altered decks, metadata, pools or targets invalidate results. This measures draw consistency and does not implement duel simulation or meta-weighted deck optimization.
 
