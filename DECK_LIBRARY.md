@@ -29,3 +29,7 @@ Run `node scripts/refresh-decks.mjs`. It makes two bounded requests: robots poli
 The existing refresh workflow also runs this adapter and proposes both data files in one PR. Scheduled execution begins only after the workflow is on the default branch. PR creation requires repository Actions permissions and settings; no paid API, key or new service is needed.
 
 **Data from [Card Nexus](https://cardnexus.app/digimon/decks), [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).** Adaptations: ID normalization, structural validation, filtering and exact list comparisons. Original authors and publications remain linked. The license covers Card Nexus's own lists and data, not Bandai card art or effects. The library contains neither card images nor effect text.
+
+## Visual source preview (v0.9.1)
+
+**View list & sources** now uses the same card grid as the deckbuilder: separate Digi-Egg and Main Deck sections, Digimon grouped by known level, Tamers, Options and explicit unknown/conflicting metadata. Each tile shows the source quantity and opens original card details with mouse, touch or keyboard. The source preview and its detail dialog have no add/remove controls; **Open editable copy** remains the explicit editing action. Display-only source groups never update the catalog, personal deck, saved lists or source archive.
