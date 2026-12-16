@@ -7,6 +7,8 @@ import { fixture as tournamentFixture } from './tournament-fixture.mjs';
 import { fixture as libraryFixture } from './library-fixture.mjs';
 
 const root=new URL('../',import.meta.url);
+const sourceSnapshot=JSON.parse(await readFile(new URL('card-snapshot.json',root),'utf8'));
+const releasedCount=sourceSnapshot.coverage.releasedIDs.length;
 const assets=new Map([['/','index.html'],['/index.html','index.html'],['/sets.json','sets.json'],['/card-snapshot.json','card-snapshot.json'],['/deck-library.json','deck-library.json']]);
 const server=createServer(async(request,response)=>{
  try{
@@ -46,6 +48,7 @@ try{
  const state=()=>page.evaluate(()=>JSON.parse(localStorage.getItem('alysion-lab-v1')));
  await page.goto(origin);
  await page.locator('#nav [aria-current="page"]').waitFor();
+ await page.evaluate(()=>catalogReady);
  assert.match(await page.locator('#view').innerText(),/Dashboard/);
  assert.equal(await page.locator('#nav button').count(),5);
  assert.equal(await page.evaluate(()=>localStorage.getItem('alysion-lab-v1-before-v0.7')),raw);
@@ -71,6 +74,18 @@ try{
  assert.equal((await state()).decks.length,savedCount);
  assert.equal((await state()).deck.cards['BT4-048'],3);
  checks.push('Text import, deck separation, save and reload');
+ await page.evaluate(()=>catalogReady);
+ await page.locator('#nav [data-tab="Decks"]').click();
+ assert.equal(await page.locator('.deckhead .deck-cover').getAttribute('data-boss'),'BT4-048');
+ await page.locator('#deckBoss').selectOption('ST3-04');
+ assert.equal((await state()).deck.bossId,'ST3-04');
+ await page.reload();await page.evaluate(()=>catalogReady);
+ await page.locator('#nav [data-tab="Decks"]').click();
+ assert.equal(await page.locator('.deckhead .deck-cover').getAttribute('data-boss'),'ST3-04');
+ await page.locator('#deckBoss').selectOption('');
+ assert.equal((await state()).deck.bossId,undefined);
+ checks.push('Boss cover can be overridden with a deck Digimon, persists on reload and returns to automatic selection');
+
  await page.locator('#nav [data-tab="Mehr"]').click();
  await page.locator('[data-screen="catalog"]').click();
  await page.locator('.filterbox summary').click();
@@ -82,6 +97,21 @@ try{
  const reset=page.locator('#resetFilters');
  await reset.click();
  checks.push('Independent catalog filters and reset');
+ assert.equal(await page.locator('#catalog .card').count(),60);
+ const firstPage=await page.locator('#catalog [data-detail]').first().getAttribute('data-detail');
+ await page.locator('#catalogNext').click();
+ assert.notEqual(await page.locator('#catalog [data-detail]').first().getAttribute('data-detail'),firstPage);
+ await page.locator('#search').fill('Jamming');
+ assert.match(await page.locator('#catalogPagination').innerText(),/Page 1/);
+ assert.ok(await page.locator('#catalog .card').count()>0);
+ await page.locator('.filterbox summary').click();
+ await page.locator('#resetFilters').click();
+ await page.locator('.filterbox summary').click();
+ await page.locator('#onlyPool').uncheck();
+ await page.locator('#catalogAvailability').selectOption('unreleased');
+ assert.match(await page.locator('#catalogCount').innerText(),new RegExp(sourceSnapshot.coverage.unreleased+' matching cards'));
+ await page.locator('#resetFilters').click();
+ checks.push('Full catalog pages, original effect search and explicit unreleased filter');
  await page.locator('#formatButtons [data-format="BO3"]').click();
  await page.locator('#nav [data-tab="Home"]').click();
  await page.locator('[data-screen="meta"]').click();
@@ -106,14 +136,14 @@ try{
  await page.locator('#nav [data-tab="Mehr"]').click();
  await page.locator('[data-screen="data"]').click();
  await page.locator('#loadCardSnapshot').click();
- await page.waitForFunction(()=>document.querySelector('#dataStatus')?.textContent.includes('digitale Kartendatensätze geladen'));
+ await page.waitForFunction(()=>document.querySelector('#dataStatus')?.textContent.includes('card records updated'));
  const enriched=await state();
  assert.ok(enriched.cards.find(c=>c.id==='BT4-048').sourceProvider);
  assert.ok(enriched.cards.find(c=>c.id==='BT4-048').effect);
  assert.equal(enriched.decks.length,savedCount);
  checks.push('Snapshot import includes sourced effects and preserves saved decks');
  await page.locator('#catalogQuality').waitFor();
- assert.match(await page.locator('#catalogQuality').innerText(),/Gesamtgröße des Digitalkatalogs unbekannt/);
+ assert.match(await page.locator('#catalogQuality').innerText(),new RegExp(releasedCount+'/'+releasedCount+' released cards from the reference catalog'));
  const qualityDownload=page.waitForEvent('download');
  await page.locator('#exportQuality').click();
  const qualityFile=await qualityDownload;
@@ -121,7 +151,9 @@ try{
  assert.equal(quality.complete,false);
  assert.equal(quality.overall.known,enriched.cards.length);
  assert.equal(quality.overall.engine,0);
- assert.equal(quality.overall.imageDocumented,0);
+ assert.ok(quality.overall.imageDocumented>0);
+ assert.equal(quality.reference.total,releasedCount);
+ assert.equal(quality.reference.complete,true);
  checks.push('Exported quality report scopes coverage to known local cards');
  const migrationDownload=page.waitForEvent('download');
  await page.locator('#beforeTournamentsBackup').click();
@@ -300,6 +332,7 @@ try{
  await page.locator('#librarySearch').fill('Example Player');
  assert.equal(await page.locator('.library-row').count(),1);
  await page.locator('#librarySearch').fill('');
+ assert.equal(await page.locator('.library-row img[data-started="1"]').count(),await page.locator('.library-row img').count());
  await page.locator('#libraryFormat').selectOption('BO3');
  assert.match(await page.locator('#libraryCount').innerText(),/0 matching lists/);
  await page.locator('#libraryFormat').selectOption('unknown');
@@ -308,7 +341,7 @@ try{
  assert.equal(await page.locator('[data-library-import="observed"]').isDisabled(),true);
  await page.locator('#libraryPartial').uncheck();
  await page.locator('[data-library-detail="player-a"]').click();
- assert.equal(await page.locator('#sourceDeckDetail a').nth(1).getAttribute('href'),'https://example.com/player-a');
+ assert.equal(await page.locator('#sourceDeckDetail a').filter({hasText:'Original publication'}).getAttribute('href'),'https://example.com/player-a');
  assert.match(await page.locator('#sourceDeckDetail').innerText(),/Format: unknown/);
  await page.locator('[data-library-a="player-a"]').click();
  await page.locator('#closeLibraryDetail').click();

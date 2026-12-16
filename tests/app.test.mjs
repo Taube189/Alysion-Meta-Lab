@@ -172,12 +172,13 @@ test('digital source aliases preserve old deck IDs and separate effect channels'
  const app=createApp();
  const snapshot=JSON.parse(readFileSync(new URL('../card-snapshot.json',import.meta.url),'utf8'));
  const egg=snapshot.cards.find(card=>card.id==='BD1-001');
- assert.equal(egg.providerId,'BD01-01');
+ assert.equal(egg.id,'BD1-001');
+ assert.match(egg.providerId,/^BD0?1-0*1$/);
  assert.ok(egg.inheritedEffect);
  assert.equal(egg.effect,null);
  app.run('importCardsValue('+JSON.stringify(snapshot.cards)+')');
  assert.equal(app.run("get('BD1-001').level"),2);
- assert.equal(app.run("get('BT4-048').sourceProvider"),'Card Nexus / DigimonCard.io');
+ assert.equal(app.run("get('BT4-048').sourceProvider"),snapshot.provider);
  assert.equal(app.run("validateCard({id:'ZZ1-001',name:'Unknown',pack:'',level:''}).pack"),null);
  assert.throws(()=>app.run("normalizeCardNexus({data:{game:'tcg',id:'BT4-048',url:'https://example.com/card'}},'BT4-048','2026-12-08')"));
  assert.throws(()=>app.run("normalizeCardNexus({data:{game:'alysion',id:'BT4-049',url:'https://example.com/card'}},'BT4-048','2026-12-08')"));
